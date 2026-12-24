@@ -12,7 +12,8 @@ from fastembed.rerank.cross_encoder import TextCrossEncoder
 from .data import CACHE
 
 DEPTH = 100
-THREADS = 4
+THREADS = 2  # as many as the cloud machine whose price bench.py uses
+CHUNK = 2048  # documents embedded between two saves
 
 # Two small embedding models and a re-ranker, all int8 ONNX files that run on a laptop CPU.
 # name: (repository, pooling, input limit in tokens, prefix for queries), as the model cards say.
@@ -77,12 +78,21 @@ class Dense:
         path = CACHE / "vectors" / f"{self.name}-{digest}.npy"
         if path.exists():
             return np.load(path)
-        order = sorted(range(len(docs)), key=lambda i: len(docs[i]))  # similar lengths, less padding
-        vectors = np.empty((len(docs), 384), dtype=np.float32)
-        for i, vector in zip(order, self.model.embed([docs[i] for i in order], batch_size=32), strict=True):
-            vectors[i] = vector
         path.parent.mkdir(parents=True, exist_ok=True)
+        order = np.array(
+            sorted(range(len(docs)), key=lambda i: len(docs[i]))
+        )  # similar lengths, less padding
+        vectors = np.empty((len(docs), 384), dtype=np.float32)
+        parts = []
+        for start in range(0, len(docs), CHUNK):  # embedding can take hours, so an interrupted run resumes
+            rows, part = order[start : start + CHUNK], path.with_suffix(f".{start}.part.npy")
+            if not part.exists():
+                np.save(part, np.array(list(self.model.embed([docs[i] for i in rows], batch_size=32))))
+            vectors[rows] = np.load(part)
+            parts.append(part)
         np.save(path, vectors)
+        for part in parts:
+            part.unlink()
         return vectors
 
     def search(self, query: str, k: int = DEPTH) -> np.ndarray:
