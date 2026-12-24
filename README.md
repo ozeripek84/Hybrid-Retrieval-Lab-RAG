@@ -1,4 +1,4 @@
-# retrieval-lab
+# Hybrid-Retrieval-Lab-RAG
 
 *Work in progress: the measurement is running, the tables below are still empty.*
 
