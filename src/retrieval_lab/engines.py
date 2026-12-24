@@ -75,14 +75,14 @@ class Dense:
 
     def embed_documents(self, docs: list[str]) -> np.ndarray:
         digest = hashlib.sha256("\0".join([self.name, *docs]).encode()).hexdigest()[:16]
-        path = CACHE / "vectors" / f"{self.name}-{digest}.npy"
+        path = CACHE / "vectors" / f"{self.name.replace('/', '-')}-{digest}.npy"
         if path.exists():
             return np.load(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         order = np.array(
             sorted(range(len(docs)), key=lambda i: len(docs[i]))
         )  # similar lengths, less padding
-        vectors = np.empty((len(docs), 384), dtype=np.float32)
+        vectors = np.empty((len(docs), self.model.embedding_size), dtype=np.float32)
         parts = []
         for start in range(0, len(docs), CHUNK):  # embedding can take hours, so an interrupted run resumes
             rows, part = order[start : start + CHUNK], path.with_suffix(f".{start}.part.npy")

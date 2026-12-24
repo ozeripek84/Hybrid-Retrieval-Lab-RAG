@@ -1,9 +1,9 @@
-"""lab all | quality | bench | report | check | smoke"""
+"""lab all | quality | bench | report | check | smoke | try <embedding model>"""
 
 import argparse
 import sys
 
-from . import bench, quality, report
+from . import bench, quality, report, swap
 from .data import DATASETS, load
 from .engines import BM25
 from .quality import PUBLISHED, score
@@ -25,8 +25,12 @@ def smoke() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="lab", description=__doc__)
-    parser.add_argument("command", choices=["all", "quality", "bench", "report", "check", "smoke"])
-    command = parser.parse_args().command
+    parser.add_argument("command", choices=["all", "quality", "bench", "report", "check", "smoke", "try"])
+    parser.add_argument("model", nargs="?", default="", help="for try: a model from fastembed's list")
+    parser.add_argument("--prefix", default="", help="for try: text the model expects before a question")
+    parser.add_argument("--on", nargs="+", choices=list(DATASETS), default=["scifact"], help="for try")
+    args = parser.parse_args()
+    command = args.command
     names = list(DATASETS)
     if command in ("all", "quality"):
         quality.main(names)
@@ -38,3 +42,5 @@ def main() -> None:
         sys.exit("The README tables do not match evals/results: run `uv run lab report`")
     if command == "smoke":
         smoke()
+    if command == "try":
+        swap.main(args.model, args.prefix, args.on)
