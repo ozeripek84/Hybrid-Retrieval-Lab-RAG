@@ -108,10 +108,12 @@ def main(names: list[str]) -> None:
         "usd_per_cpu_hour": USD_PER_CPU_HOUR,
         "datasets": {name: {} for name in names},
     }
+    # NumPy's matrix library takes every core unless it is told otherwise before it is loaded.
+    env = {**os.environ, "OPENBLAS_NUM_THREADS": str(THREADS), "VECLIB_MAXIMUM_THREADS": str(THREADS)}
     for name in names:
         for method in METHODS:
             command = [sys.executable, "-m", "retrieval_lab.bench", name, method]
-            result = subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True).stdout
+            result = subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True, env=env).stdout
             out["datasets"][name][method] = json.loads(result.splitlines()[-1])
             print(name, method, result.splitlines()[-1], flush=True)
     (RESULTS / "cost.json").write_text(json.dumps(out, indent=1) + "\n")
