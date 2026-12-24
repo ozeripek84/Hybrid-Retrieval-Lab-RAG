@@ -24,6 +24,8 @@ PUBLISHED = {
     # Model card, full-precision model: huggingface.co/BAAI/bge-small-en-v1.5
     "bge": {"scifact": (0.71275, 0.94167), "nfcorpus": (0.34305, 0.31135), "fiqa": (0.40343, 0.69552)},
 }
+# nDCG@10 of BM25's first 100 hits re-ranked by a six-layer MiniLM: BEIR paper, table 2 (BM25+CE).
+PUBLISHED_RERANK = {"scifact": 0.688, "nfcorpus": 0.350, "fiqa": 0.347}
 # The pairs were fixed before the test questions were scored.
 PAIRS = [
     ("bge", "minilm"),
@@ -35,9 +37,15 @@ PAIRS = [
 ]
 
 
-def rerank_scores(reranker: Reranker, key: str, queries: list[str], docs: list[str], hits: list) -> list:
+def rerank_scores(
+    reranker: Reranker,
+    key: str,
+    queries: list[str],
+    docs: list[str],
+    hits: list,
+    depth: int = max(RERANK_DEPTHS),
+) -> list:
     """Cross-encoder scores of each query's first candidates. Slow, so they are kept on disk."""
-    depth = max(RERANK_DEPTHS)
     digest = hashlib.sha256(json.dumps([queries, [h[:depth].tolist() for h in hits]]).encode()).hexdigest()[
         :16
     ]
@@ -110,6 +118,9 @@ def evaluate(name: str, reranker: Reranker) -> tuple[dict, dict]:
     ce = rerank_scores(reranker, name, queries, data.docs, runs["hybrid"])
     by_depth = {d: [rerank(h, s, d) for h, s in zip(runs["hybrid"], ce, strict=True)] for d in RERANK_DEPTHS}
     runs["hybrid_rerank"] = by_depth[max(RERANK_DEPTHS)]
+    # The set-up of the published re-ranking results, to check the re-ranker itself.
+    ce = rerank_scores(reranker, f"{name}-bm25", queries, data.docs, runs["bm25"], DEPTH)
+    bm25_reranked = score(data, [rerank(h, s, DEPTH) for h, s in zip(runs["bm25"], ce, strict=True)])
 
     scores = {m: score(data, runs[m]) for m in METHODS}
     swapped = mismatched(data)
@@ -134,6 +145,9 @@ def evaluate(name: str, reranker: Reranker) -> tuple[dict, dict]:
         "comparisons": [
             {"a": a, "b": b, **compare(scores[a]["ndcg_at_10"], scores[b]["ndcg_at_10"])} for a, b in PAIRS
         ],
+        "bm25_reranked_100": round(float(bm25_reranked["ndcg_at_10"].mean()), 4),
+        # Added after the results were seen, so it is not one of the corrected comparisons.
+        "tuned_over_bge": compare(scores["hybrid_tuned"]["ndcg_at_10"], scores["bge"]["ndcg_at_10"]),
     }
     per_query = {
         qid: {
@@ -164,7 +178,7 @@ def named_slice(per_query: dict[str, dict]) -> dict:
     return out
 
 
-def identifier_slice(reranker: Reranker) -> dict:
+def identifier_slice(reranker: Reranker, weights: dict[str, float]) -> dict:
     datasets = {name: load(name) for name in DATASETS}
     rows = identifiers(list(datasets.values()))
     for name, data in datasets.items():
@@ -174,7 +188,9 @@ def identifier_slice(reranker: Reranker) -> dict:
         for m in ("minilm", "bge"):
             engine = Dense(m, data.docs)
             runs[m] = [engine.search(r["query"]) for r in mine]
-        runs["hybrid"] = [fuse(a, b) for a, b in zip(runs["bm25"], runs["bge"], strict=True)]
+        pairs = list(zip(runs["bm25"], runs["bge"], strict=True))
+        runs["hybrid"] = [fuse(a, b) for a, b in pairs]
+        runs["hybrid_tuned"] = [fuse(a, b, weights[name]) for a, b in pairs]
         ce = rerank_scores(
             reranker, f"{name}-identifiers", [r["query"] for r in mine], data.docs, runs["hybrid"]
         )
@@ -216,9 +232,12 @@ def main(names: list[str]) -> None:
     out = {
         "rerank_depth": max(RERANK_DEPTHS),
         "published": PUBLISHED,
+        "published_rerank": PUBLISHED_RERANK,
         "datasets": results,
         "named_slice": named_slice(per_query),
-        "identifier_slice": identifier_slice(reranker),
+        "identifier_slice": identifier_slice(
+            reranker, {name: r["tuning"]["best_weight"] for name, r in results.items()}
+        ),
     }
     RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "quality.json").write_text(json.dumps(out, indent=1) + "\n")

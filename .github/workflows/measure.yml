@@ -1,0 +1,28 @@
+# The numbers in the README: started by hand, on machines that do nothing else. Takes hours.
+# The result files are committed by hand after a look at them.
+name: measure
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [quality, bench]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: lscpu | grep -E "Model name|^CPU\(s\)|Thread"
+      - run: mkdir -p evals/results && uv run lab ${{ matrix.part }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.part }}
+          path: evals/results/

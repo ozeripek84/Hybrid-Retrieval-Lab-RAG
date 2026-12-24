@@ -211,6 +211,135 @@ def cost_table(cost: dict) -> str:
     return table(head, rows)
 
 
+def pair(quality: dict, name: str, a: str, b: str) -> dict:
+    return next(c for c in quality["datasets"][name]["comparisons"] if (c["a"], c["b"]) == (a, b))
+
+
+def claim(*facts: bool) -> None:
+    """The sentences below are written for these results. If new results contradict one, stop."""
+    if not all(facts):
+        raise ValueError("a sentence in the README is no longer true: rewrite it in report.py")
+
+
+def gains(quality: dict, a: str, b: str) -> str:
+    return ", ".join(f"{pair(quality, n, a, b)['diff']:+.3f} on {DATASETS[n]}" for n in DATASETS)
+
+
+def findings(quality: dict, cost: dict) -> str:
+    data = quality["datasets"]
+    fused, tuned = (pair(quality, "fiqa", *p) for p in (("hybrid", "bge"), ("hybrid_tuned", "hybrid")))
+    fiqa = data["fiqa"]
+    codes = quality["identifier_slice"]["all"]["found_in_top_10"]
+    slow, fast = (cost["datasets"]["fiqa"][m]["p50_ms"] for m in ("hybrid_rerank", "hybrid"))
+    claim(
+        all(pair(quality, n, "hybrid", "bm25")["proven"] for n in DATASETS),
+        [n for n in DATASETS if pair(quality, n, "bge", "bm25")["proven"]] == ["fiqa"],
+        fused["proven"] and fused["diff"] < 0,
+        [n for n in DATASETS if pair(quality, n, "hybrid_tuned", "hybrid")["proven"]] == ["fiqa"],
+        not any(pair(quality, n, "hybrid_rerank", "hybrid")["proven"] for n in DATASETS),
+        all(pair(quality, n, "bge", "minilm")["proven"] for n in DATASETS),
+    )
+    return "\n".join(
+        [
+            "- **Adding embeddings to BM25 is the step that pays.** The fused list beats BM25 on all three sets: "
+            f"{gains(quality, 'hybrid', 'bm25')}. Embeddings alone do so beyond noise only on FiQA.",
+            f"- **Plain fusion can also hurt.** On FiQA BM25 is far weaker than the embeddings "
+            f"({fiqa['methods']['bm25']['ndcg_at_10']:.3f} against {fiqa['methods']['bge']['ndcg_at_10']:.3f}), and "
+            f"mixing it in at equal weight costs {-fused['diff']:.3f} compared with the embeddings alone. A weight "
+            f"tuned on other questions wins {tuned['diff']:.3f} back. On the other two sets tuning changed nothing "
+            "beyond noise.",
+            f"- **The re-ranker did not earn its time.** On FiQA it takes {slow:,.0f} ms per question, fusion takes "
+            f"{fast:.0f} ms, and there is no proven gain on any set ({gains(quality, 'hybrid_rerank', 'hybrid')}). "
+            f"It does work: on top of BM25 alone it lifts FiQA from {fiqa['methods']['bm25']['ndcg_at_10']:.3f} to "
+            f"{fiqa['bm25_reranked_100']:.3f}, in line with the published result (see Checks). It repairs a weak "
+            "list, and the fused list is not weak.",
+            "- **A better embedding model gained as much as a longer pipeline.** bge beats MiniLM on all three "
+            f"sets: {gains(quality, 'bge', 'minilm')}.",
+            f"- **Embeddings do not find codes.** Given a bare identifier such as `NCT00990587`, bge has a right "
+            f"document in its top 10 for {codes['bge']} of {quality['identifier_slice']['all']['queries']}, BM25 "
+            f"for {codes['bm25']}.",
+        ]
+    )
+
+
+def guide(quality: dict, cost: dict) -> str:
+    codes = quality["identifier_slice"]["all"]
+    found, total = codes["found_in_top_10"], codes["queries"]
+    timing = cost["datasets"]["fiqa"]
+    nfcorpus = quality["datasets"]["nfcorpus"]
+    rows = [
+        [
+            "You have no search yet",
+            "BM25",
+            f"No model and {timing['bm25']['p50_ms']:.1f} ms per question over {quality['datasets']['fiqa']['documents']:,} documents. It is also the "
+            f"baseline that every later step has to beat. Its gap: {nfcorpus['methods']['bm25']['no_results']} of the {nfcorpus['questions']} NFCorpus "
+            "questions share no word with any document and get nothing",
+        ],
+        [
+            "Users and documents share a vocabulary (SciFact, NFCorpus)",
+            "BM25 + embeddings, plain fusion",
+            "Embeddings alone are not proven better than BM25 there, the fused list is. No labelled questions needed",
+        ],
+        [
+            "Users ask in their own words (FiQA: forum questions)",
+            "Embeddings, or fusion with a tuned weight",
+            f"Embeddings gain {pair(quality, 'fiqa', 'bge', 'bm25')['diff']:.3f} over BM25, and plain fusion gives "
+            f"{-pair(quality, 'fiqa', 'hybrid', 'bge')['diff']:.3f} of it away",
+        ],
+        [
+            "People paste order numbers, form names, part codes",
+            "Send bare codes to BM25 alone",
+            f"Found in the top 10: BM25 {found['bm25']}/{total}, plain fusion {found['hybrid']}/{total}, tuned "
+            f"fusion {found['hybrid_tuned']}/{total}, embeddings {found['bge']}/{total}",
+        ],
+        [
+            "You consider a re-ranker",
+            "Measure it on your own questions first",
+            f"{timing['hybrid_rerank']['p50_ms'] / timing['hybrid']['p50_ms']:.0f} times the latency of fusion for "
+            "no proven gain here. It helps when the first list is weak",
+        ],
+    ]
+    return table(["Your case", "Start with", "Why (from the tables below)"], rows)
+
+
+def tuning_note(quality: dict) -> str:
+    data = quality["datasets"]
+    weights = [data[n]["tuning"]["best_weight"] for n in DATASETS]
+    same = [
+        data[n]["methods"]["hybrid_tuned"]["recall_at_100"] == data[n]["methods"]["bge"]["recall_at_100"]
+        for n in DATASETS
+    ]
+    codes = quality["identifier_slice"]["all"]
+    # A document that only BM25 found scores at most (1 - w) / 61, the last embedding hit w / 160.
+    limit = 160 / 221
+    claim(min(weights) > limit, all(same))
+    late = [data[n]["tuned_over_bge"] for n in DATASETS]
+    listed = ", ".join(f"{c['diff']:+.3f} ({c['low']:+.3f} to {c['high']:+.3f})" for c in late)
+    return (
+        f"The best weights were {weights[0]}, {weights[1]} and {weights[2]} for the embeddings. That has a side "
+        f"effect: above {limit:.2f}, a document that only BM25 found can never enter the first 100, whatever its "
+        "rank. So the tuned fusion only re-orders the embedding list. Its recall@100 is that of the embeddings, and "
+        f"it finds {codes['found_in_top_10']['hybrid_tuned']} of {codes['queries']} bare codes where plain fusion "
+        f"finds {codes['found_in_top_10']['hybrid']}. Compared with the embeddings alone its nDCG@10 differs by "
+        f"{listed}. That last comparison was added after the results were seen, so read it as a hint, not a test."
+    )
+
+
+def depth_table(quality: dict) -> str:
+    data = quality["datasets"]
+    rows = [
+        [
+            "Fused list, not re-ranked",
+            *(f"{data[n]['methods']['hybrid']['ndcg_at_10']:.3f}" for n in DATASETS),
+        ]
+    ]
+    for depth in data["scifact"]["rerank_depth"]:
+        rows.append(
+            [f"First {depth} re-ranked", *(f"{data[n]['rerank_depth'][depth]:.3f}" for n in DATASETS)]
+        )
+    return table(["nDCG@10", *DATASETS.values()], rows)
+
+
 def reference_table(quality: dict) -> str:
     rows = []
     for method, values in quality["published"].items():
@@ -229,6 +358,12 @@ def reference_table(quality: dict) -> str:
                     f"{m['recall_at_100'] - recall:+.3f}",
                 ]
             )
+    for name, published in quality["published_rerank"].items():
+        ours = quality["datasets"][name]["bm25_reranked_100"]
+        gap = f"{ours - published:+.3f}"
+        rows.append(
+            ["BM25, first 100 re-ranked", DATASETS[name], f"{ours:.3f}", f"{published:.3f}", gap, "", "", ""]
+        )
     head = ["Method", "Dataset", "nDCG@10", "published", "gap", "Recall@100", "published", "gap"]
     return table(head, rows)
 
@@ -270,10 +405,55 @@ def named_table(quality: dict) -> str:
         f"Rare code in the question ({with_code['questions']})",
         f"All other questions ({without['questions']})",
     ]
-    return table(head, rows)
+    gap = with_code["bm25_minus_bge"]
+    claim(gap["high"] < 0)
+    return (
+        f"{table(head, rows)}\n\nThe weakness is limited to bare codes. In real questions that contain a rare code "
+        f"or acronym, the words around it are enough: bge still leads BM25 there by {-gap['diff']:.3f} (95% interval "
+        f"{-gap['high']:.3f} to {-gap['low']:.3f}). I had expected the opposite."
+    )
+
+
+def sources(quality: dict) -> str:
+    licences = {
+        "scifact": "[SciFact](https://github.com/allenai/scifact)|CC BY-NC 2.0 (as listed by the BEIR paper)",
+        "nfcorpus": "[NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/)|not reported",
+        "fiqa": "[FiQA-2018](https://sites.google.com/view/fiqa/)|not reported",
+    }
+    rows = []
+    for name, entry in licences.items():
+        link, licence = entry.split("|")
+        data = quality["datasets"][name]
+        rows.append(
+            [
+                link,
+                f"{data['documents']:,}",
+                str(data["questions"]),
+                str(data["tuning"]["questions"]),
+                licence,
+            ]
+        )
+    return table(["Set", "Documents", "Test questions", "Tuning questions", "Licence"], rows)
+
+
+def machine(cost: dict) -> str:
+    loads = [m["load_average"] for methods in cost["datasets"].values() for m in methods.values()]
+    return (
+        f"Measured with {cost['threads']} threads at low priority on an 8 GB M1 laptop with other programs running "
+        f"(load average {min(loads):.1f} to {max(loads):.1f}), one question at a time. Compare the methods with each "
+        "other, not with a server. The price is the CPU time multiplied by "
+        f"${cost['usd_per_cpu_hour']:.5f} per core-hour (AWS c7g.large, on demand). It assumes that a server core is as "
+        "fast as a laptop core, and it leaves out idle hours, which cost more than the questions in a small service."
+    )
 
 
 BLOCKS = {
+    "findings": lambda q, c: findings(q, c),
+    "guide": lambda q, c: guide(q, c),
+    "tuning": lambda q, c: tuning_note(q),
+    "depth": lambda q, c: depth_table(q),
+    "machine": lambda q, c: machine(c),
+    "sources": lambda q, c: sources(q),
     "quality": lambda q, c: quality_table(q),
     "other": lambda q, c: other_metrics(q),
     "cost": lambda q, c: cost_table(c),
