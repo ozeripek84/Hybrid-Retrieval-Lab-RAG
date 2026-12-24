@@ -1,4 +1,4 @@
-"""The three benchmark sets, downloaded from the BEIR authors and checked against their published checksums."""
+"""The three benchmark sets, downloaded from the BEIR authors and checked against the published checksums."""
 
 import csv
 import hashlib
