@@ -24,3 +24,5 @@ jobs:
       - run: uv run pytest -q
       # Fails if BM25 moves more than 0.02 away from the published scores.
       - run: uv run lab smoke
+      # Fails if a number in the README does not match evals/results.
+      - run: uv run lab check

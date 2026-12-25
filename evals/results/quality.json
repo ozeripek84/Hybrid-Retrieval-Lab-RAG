@@ -1,0 +1,1581 @@
+{
+ "rerank_depth": 50,
+ "published": {
+  "bm25": {
+   "scifact": [
+    0.679,
+    0.925
+   ],
+   "nfcorpus": [
+    0.322,
+    0.246
+   ],
+   "fiqa": [
+    0.236,
+    0.539
+   ]
+  },
+  "minilm": {
+   "scifact": [
+    0.64508,
+    0.925
+   ],
+   "nfcorpus": [
+    0.31594,
+    0.31151
+   ],
+   "fiqa": [
+    0.36867,
+    0.70606
+   ]
+  },
+  "bge": {
+   "scifact": [
+    0.71275,
+    0.94167
+   ],
+   "nfcorpus": [
+    0.34305,
+    0.31135
+   ],
+   "fiqa": [
+    0.40343,
+    0.69552
+   ]
+  }
+ },
+ "published_rerank": {
+  "scifact": 0.688,
+  "nfcorpus": 0.35,
+  "fiqa": 0.347
+ },
+ "datasets": {
+  "scifact": {
+   "documents": 5183,
+   "questions": 300,
+   "tuning": {
+    "questions": 809,
+    "single": {
+     "minilm": 0.6587,
+     "bge": 0.7464
+    },
+    "fusion": {
+     "0.0": 0.6945,
+     "0.1": 0.7197,
+     "0.2": 0.7312,
+     "0.3": 0.7397,
+     "0.4": 0.7454,
+     "0.5": 0.7492,
+     "0.6": 0.7514,
+     "0.7": 0.7592,
+     "0.8": 0.762,
+     "0.9": 0.7555,
+     "1.0": 0.7464
+    },
+    "best_weight": 0.8
+   },
+   "methods": {
+    "random": {
+     "ndcg_at_10": 0.0007,
+     "recall_at_100": 0.0173,
+     "mrr_at_10": 0.0017,
+     "ndcg_interval": [
+      0.0,
+      0.0021
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 294,
+     "ndcg_with_swapped_judgements": 0.0
+    },
+    "bm25": {
+     "ndcg_at_10": 0.6762,
+     "recall_at_100": 0.9127,
+     "mrr_at_10": 0.6413,
+     "ndcg_interval": [
+      0.6315,
+      0.7199
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 25,
+     "ndcg_with_swapped_judgements": 0.0
+    },
+    "minilm": {
+     "ndcg_at_10": 0.6488,
+     "recall_at_100": 0.9233,
+     "mrr_at_10": 0.6095,
+     "ndcg_interval": [
+      0.6026,
+      0.6943
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 22,
+     "ndcg_with_swapped_judgements": 0.0
+    },
+    "bge": {
+     "ndcg_at_10": 0.7087,
+     "recall_at_100": 0.94,
+     "mrr_at_10": 0.6747,
+     "ndcg_interval": [
+      0.6651,
+      0.7516
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 17,
+     "ndcg_with_swapped_judgements": 0.0
+    },
+    "hybrid": {
+     "ndcg_at_10": 0.7227,
+     "recall_at_100": 0.9667,
+     "mrr_at_10": 0.686,
+     "ndcg_interval": [
+      0.6804,
+      0.7636
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 9,
+     "ndcg_with_swapped_judgements": 0.0
+    },
+    "hybrid_tuned": {
+     "ndcg_at_10": 0.7245,
+     "recall_at_100": 0.94,
+     "mrr_at_10": 0.692,
+     "ndcg_interval": [
+      0.6814,
+      0.766
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 17,
+     "ndcg_with_swapped_judgements": 0.0
+    },
+    "hybrid_rerank": {
+     "ndcg_at_10": 0.6887,
+     "recall_at_100": 0.9667,
+     "mrr_at_10": 0.6564,
+     "ndcg_interval": [
+      0.6443,
+      0.7321
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 9,
+     "ndcg_with_swapped_judgements": 0.0
+    }
+   },
+   "rerank_depth": {
+    "10": 0.7053,
+    "20": 0.6901,
+    "50": 0.6887
+   },
+   "comparisons": [
+    {
+     "a": "bge",
+     "b": "minilm",
+     "diff": 0.0599,
+     "low": 0.032,
+     "high": 0.088,
+     "p": 0.0001,
+     "p_holm": 0.0018,
+     "proven": true
+    },
+    {
+     "a": "bge",
+     "b": "bm25",
+     "diff": 0.0325,
+     "low": -0.0011,
+     "high": 0.0677,
+     "p": 0.0601,
+     "p_holm": 0.3606,
+     "proven": false
+    },
+    {
+     "a": "hybrid",
+     "b": "bm25",
+     "diff": 0.0465,
+     "low": 0.0256,
+     "high": 0.067,
+     "p": 0.0001,
+     "p_holm": 0.0018,
+     "proven": true
+    },
+    {
+     "a": "hybrid",
+     "b": "bge",
+     "diff": 0.014,
+     "low": -0.0098,
+     "high": 0.0371,
+     "p": 0.2259,
+     "p_holm": 1.0,
+     "proven": false
+    },
+    {
+     "a": "hybrid_tuned",
+     "b": "hybrid",
+     "diff": 0.0017,
+     "low": -0.0137,
+     "high": 0.0178,
+     "p": 0.8266,
+     "p_holm": 1.0,
+     "proven": false
+    },
+    {
+     "a": "hybrid_rerank",
+     "b": "hybrid",
+     "diff": -0.0341,
+     "low": -0.0635,
+     "high": -0.0064,
+     "p": 0.0192,
+     "p_holm": 0.1536,
+     "proven": false
+    }
+   ],
+   "bm25_reranked_100": 0.6827,
+   "tuned_over_bge": {
+    "diff": 0.01577915793283291,
+    "low": 0.0005653759268919625,
+    "high": 0.031200527770165288,
+    "p": 0.04659534046595341
+   }
+  },
+  "nfcorpus": {
+   "documents": 3633,
+   "questions": 323,
+   "tuning": {
+    "questions": 324,
+    "single": {
+     "minilm": 0.3021,
+     "bge": 0.3296
+    },
+    "fusion": {
+     "0.0": 0.2979,
+     "0.1": 0.3162,
+     "0.2": 0.326,
+     "0.3": 0.3323,
+     "0.4": 0.3375,
+     "0.5": 0.3384,
+     "0.6": 0.3396,
+     "0.7": 0.3414,
+     "0.8": 0.3428,
+     "0.9": 0.3387,
+     "1.0": 0.3296
+    },
+    "best_weight": 0.8
+   },
+   "methods": {
+    "random": {
+     "ndcg_at_10": 0.0112,
+     "recall_at_100": 0.0302,
+     "mrr_at_10": 0.0278,
+     "ndcg_interval": [
+      0.0065,
+      0.0164
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 185,
+     "ndcg_with_swapped_judgements": 0.0096
+    },
+    "bm25": {
+     "ndcg_at_10": 0.318,
+     "recall_at_100": 0.2457,
+     "mrr_at_10": 0.5216,
+     "ndcg_interval": [
+      0.2837,
+      0.3528
+     ],
+     "no_results": 15,
+     "nothing_relevant_in_100": 70,
+     "ndcg_with_swapped_judgements": 0.0088
+    },
+    "minilm": {
+     "ndcg_at_10": 0.315,
+     "recall_at_100": 0.3088,
+     "mrr_at_10": 0.5077,
+     "ndcg_interval": [
+      0.281,
+      0.3493
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 52,
+     "ndcg_with_swapped_judgements": 0.0158
+    },
+    "bge": {
+     "ndcg_at_10": 0.3428,
+     "recall_at_100": 0.3111,
+     "mrr_at_10": 0.5303,
+     "ndcg_interval": [
+      0.3083,
+      0.3783
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 48,
+     "ndcg_with_swapped_judgements": 0.0137
+    },
+    "hybrid": {
+     "ndcg_at_10": 0.3616,
+     "recall_at_100": 0.3172,
+     "mrr_at_10": 0.5741,
+     "ndcg_interval": [
+      0.3259,
+      0.3978
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 48,
+     "ndcg_with_swapped_judgements": 0.0131
+    },
+    "hybrid_tuned": {
+     "ndcg_at_10": 0.359,
+     "recall_at_100": 0.3111,
+     "mrr_at_10": 0.5604,
+     "ndcg_interval": [
+      0.3238,
+      0.3952
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 48,
+     "ndcg_with_swapped_judgements": 0.0133
+    },
+    "hybrid_rerank": {
+     "ndcg_at_10": 0.3533,
+     "recall_at_100": 0.3172,
+     "mrr_at_10": 0.5766,
+     "ndcg_interval": [
+      0.3185,
+      0.3892
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 48,
+     "ndcg_with_swapped_judgements": 0.014
+    }
+   },
+   "rerank_depth": {
+    "10": 0.3618,
+    "20": 0.3582,
+    "50": 0.3533
+   },
+   "comparisons": [
+    {
+     "a": "bge",
+     "b": "minilm",
+     "diff": 0.0278,
+     "low": 0.0132,
+     "high": 0.0428,
+     "p": 0.0004,
+     "p_holm": 0.004,
+     "proven": true
+    },
+    {
+     "a": "bge",
+     "b": "bm25",
+     "diff": 0.0248,
+     "low": 0.0037,
+     "high": 0.0462,
+     "p": 0.0249,
+     "p_holm": 0.1743,
+     "proven": false
+    },
+    {
+     "a": "hybrid",
+     "b": "bm25",
+     "diff": 0.0436,
+     "low": 0.0302,
+     "high": 0.0579,
+     "p": 0.0001,
+     "p_holm": 0.0018,
+     "proven": true
+    },
+    {
+     "a": "hybrid",
+     "b": "bge",
+     "diff": 0.0187,
+     "low": 0.0044,
+     "high": 0.0333,
+     "p": 0.0117,
+     "p_holm": 0.1053,
+     "proven": false
+    },
+    {
+     "a": "hybrid_tuned",
+     "b": "hybrid",
+     "diff": -0.0026,
+     "low": -0.0115,
+     "high": 0.0066,
+     "p": 0.5831,
+     "p_holm": 1.0,
+     "proven": false
+    },
+    {
+     "a": "hybrid_rerank",
+     "b": "hybrid",
+     "diff": -0.0083,
+     "low": -0.0229,
+     "high": 0.0058,
+     "p": 0.2585,
+     "p_holm": 1.0,
+     "proven": false
+    }
+   ],
+   "bm25_reranked_100": 0.352,
+   "tuned_over_bge": {
+    "diff": 0.01615776825194261,
+    "low": 0.005902056608812735,
+    "high": 0.027375585556939818,
+    "p": 0.0022997700229977
+   }
+  },
+  "fiqa": {
+   "documents": 57638,
+   "questions": 648,
+   "tuning": {
+    "questions": 500,
+    "single": {
+     "minilm": 0.3827,
+     "bge": 0.4069
+    },
+    "fusion": {
+     "0.0": 0.2586,
+     "0.1": 0.2931,
+     "0.2": 0.318,
+     "0.3": 0.3421,
+     "0.4": 0.3549,
+     "0.5": 0.3625,
+     "0.6": 0.3812,
+     "0.7": 0.3963,
+     "0.8": 0.407,
+     "0.9": 0.4105,
+     "1.0": 0.4069
+    },
+    "best_weight": 0.9
+   },
+   "methods": {
+    "random": {
+     "ndcg_at_10": 0.0,
+     "recall_at_100": 0.0032,
+     "mrr_at_10": 0.0,
+     "ndcg_interval": [
+      0.0,
+      0.0
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 643,
+     "ndcg_with_swapped_judgements": 0.0
+    },
+    "bm25": {
+     "ndcg_at_10": 0.2385,
+     "recall_at_100": 0.5382,
+     "mrr_at_10": 0.299,
+     "ndcg_interval": [
+      0.2149,
+      0.263
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 162,
+     "ndcg_with_swapped_judgements": 0.0
+    },
+    "minilm": {
+     "ndcg_at_10": 0.3568,
+     "recall_at_100": 0.7088,
+     "mrr_at_10": 0.4313,
+     "ndcg_interval": [
+      0.3303,
+      0.3841
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 84,
+     "ndcg_with_swapped_judgements": 0.0
+    },
+    "bge": {
+     "ndcg_at_10": 0.3943,
+     "recall_at_100": 0.6905,
+     "mrr_at_10": 0.4787,
+     "ndcg_interval": [
+      0.3657,
+      0.4229
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 95,
+     "ndcg_with_swapped_judgements": 0.0003
+    },
+    "hybrid": {
+     "ndcg_at_10": 0.3609,
+     "recall_at_100": 0.6821,
+     "mrr_at_10": 0.4325,
+     "ndcg_interval": [
+      0.3348,
+      0.3878
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 94,
+     "ndcg_with_swapped_judgements": 0.0
+    },
+    "hybrid_tuned": {
+     "ndcg_at_10": 0.4061,
+     "recall_at_100": 0.6905,
+     "mrr_at_10": 0.4881,
+     "ndcg_interval": [
+      0.3775,
+      0.4348
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 95,
+     "ndcg_with_swapped_judgements": 0.0003
+    },
+    "hybrid_rerank": {
+     "ndcg_at_10": 0.3704,
+     "recall_at_100": 0.6821,
+     "mrr_at_10": 0.4409,
+     "ndcg_interval": [
+      0.3433,
+      0.398
+     ],
+     "no_results": 0,
+     "nothing_relevant_in_100": 94,
+     "ndcg_with_swapped_judgements": 0.0
+    }
+   },
+   "rerank_depth": {
+    "10": 0.3681,
+    "20": 0.3737,
+    "50": 0.3704
+   },
+   "comparisons": [
+    {
+     "a": "bge",
+     "b": "minilm",
+     "diff": 0.0375,
+     "low": 0.019,
+     "high": 0.0558,
+     "p": 0.0002,
+     "p_holm": 0.0024,
+     "proven": true
+    },
+    {
+     "a": "bge",
+     "b": "bm25",
+     "diff": 0.1558,
+     "low": 0.1322,
+     "high": 0.1798,
+     "p": 0.0001,
+     "p_holm": 0.0018,
+     "proven": true
+    },
+    {
+     "a": "hybrid",
+     "b": "bm25",
+     "diff": 0.1224,
+     "low": 0.1066,
+     "high": 0.1382,
+     "p": 0.0001,
+     "p_holm": 0.0018,
+     "proven": true
+    },
+    {
+     "a": "hybrid",
+     "b": "bge",
+     "diff": -0.0334,
+     "low": -0.051,
+     "high": -0.0158,
+     "p": 0.0003,
+     "p_holm": 0.0033,
+     "proven": true
+    },
+    {
+     "a": "hybrid_tuned",
+     "b": "hybrid",
+     "diff": 0.0452,
+     "low": 0.0314,
+     "high": 0.0587,
+     "p": 0.0001,
+     "p_holm": 0.0018,
+     "proven": true
+    },
+    {
+     "a": "hybrid_rerank",
+     "b": "hybrid",
+     "diff": 0.0095,
+     "low": -0.0069,
+     "high": 0.0258,
+     "p": 0.2545,
+     "p_holm": 1.0,
+     "proven": false
+    }
+   ],
+   "bm25_reranked_100": 0.3514,
+   "tuned_over_bge": {
+    "diff": 0.011802199686345875,
+    "low": 0.0037014619327116636,
+    "high": 0.02017062697171074,
+    "p": 0.0047995200479952005
+   }
+  }
+ },
+ "named_slice": {
+  "with_code": {
+   "questions": 180,
+   "ndcg_at_10": {
+    "random": 0.0003,
+    "bm25": 0.5841,
+    "minilm": 0.5946,
+    "bge": 0.6436,
+    "hybrid": 0.6473,
+    "hybrid_tuned": 0.6631,
+    "hybrid_rerank": 0.6321
+   },
+   "bm25_minus_bge": {
+    "diff": -0.05948444444444446,
+    "low": -0.10361079166666666,
+    "high": -0.014825236111111112,
+    "p": 0.010198980101989802
+   },
+   "bge_missed_bm25_found": 9,
+   "bm25_missed_bge_found": 16
+  },
+  "without_code": {
+   "questions": 1091,
+   "ndcg_at_10": {
+    "random": 0.0034,
+    "bm25": 0.3254,
+    "minilm": 0.3854,
+    "bge": 0.4244,
+    "hybrid": 0.4133,
+    "hybrid_tuned": 0.4373,
+    "hybrid_rerank": 0.4097
+   },
+   "bm25_minus_bge": {
+    "diff": -0.09900137488542622,
+    "low": -0.1165167461044913,
+    "high": -0.08212089825847846,
+    "p": 9.999000099990002e-05
+   },
+   "bge_missed_bm25_found": 65,
+   "bm25_missed_bge_found": 184
+  }
+ },
+ "identifier_slice": {
+  "all": {
+   "queries": 60,
+   "found_in_top_10": {
+    "bm25": 59,
+    "minilm": 4,
+    "bge": 3,
+    "hybrid": 47,
+    "hybrid_tuned": 7,
+    "hybrid_rerank": 44
+   },
+   "found_first": {
+    "bm25": 53,
+    "minilm": 1,
+    "bge": 3,
+    "hybrid": 43,
+    "hybrid_tuned": 3,
+    "hybrid_rerank": 35
+   }
+  },
+  "trial number": {
+   "queries": 20,
+   "found_in_top_10": {
+    "bm25": 20,
+    "minilm": 0,
+    "bge": 0,
+    "hybrid": 20,
+    "hybrid_tuned": 3,
+    "hybrid_rerank": 13
+   },
+   "found_first": {
+    "bm25": 20,
+    "minilm": 0,
+    "bge": 0,
+    "hybrid": 20,
+    "hybrid_tuned": 0,
+    "hybrid_rerank": 10
+   }
+  },
+  "tax form": {
+   "queries": 20,
+   "found_in_top_10": {
+    "bm25": 19,
+    "minilm": 4,
+    "bge": 3,
+    "hybrid": 7,
+    "hybrid_tuned": 3,
+    "hybrid_rerank": 14
+   },
+   "found_first": {
+    "bm25": 14,
+    "minilm": 1,
+    "bge": 3,
+    "hybrid": 4,
+    "hybrid_tuned": 3,
+    "hybrid_rerank": 11
+   }
+  },
+  "product or patent code": {
+   "queries": 20,
+   "found_in_top_10": {
+    "bm25": 20,
+    "minilm": 0,
+    "bge": 0,
+    "hybrid": 20,
+    "hybrid_tuned": 1,
+    "hybrid_rerank": 17
+   },
+   "found_first": {
+    "bm25": 19,
+    "minilm": 0,
+    "bge": 0,
+    "hybrid": 19,
+    "hybrid_tuned": 0,
+    "hybrid_rerank": 14
+   }
+  },
+  "rows": [
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT00990587",
+    "relevant": [
+     "5492542"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "trial number",
+    "dataset": "nfcorpus",
+    "query": "NCT01127698",
+    "relevant": [
+     "MED-2311"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT01148953",
+    "relevant": [
+     "26045237"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 6
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "ISRCTN23885553",
+    "relevant": [
+     "27446873"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT00398996",
+    "relevant": [
+     "7111021"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT01777243",
+    "relevant": [
+     "46266579"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT01559077",
+    "relevant": [
+     "26045237"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT01044069",
+    "relevant": [
+     "3462075"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": 2,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "trial number",
+    "dataset": "nfcorpus",
+    "query": "NCT01165086",
+    "relevant": [
+     "MED-3371"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT00479375",
+    "relevant": [
+     "46695481"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT01534338",
+    "relevant": [
+     "17973630"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT00682006",
+    "relevant": [
+     "37118634"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "trial number",
+    "dataset": "nfcorpus",
+    "query": "ISRCTN94410159",
+    "relevant": [
+     "MED-980"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT00270647",
+    "relevant": [
+     "12009265"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT01774955",
+    "relevant": [
+     "44827480"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT00052026",
+    "relevant": [
+     "34139429"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "NCT00464204",
+    "relevant": [
+     "195317463"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": 3,
+    "hybrid_rerank": 2
+   },
+   {
+    "kind": "trial number",
+    "dataset": "nfcorpus",
+    "query": "NCT01010594",
+    "relevant": [
+     "MED-1262"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "trial number",
+    "dataset": "scifact",
+    "query": "ISRCTN81678807",
+    "relevant": [
+     "27873158"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 2
+   },
+   {
+    "kind": "trial number",
+    "dataset": "nfcorpus",
+    "query": "NCT00123456",
+    "relevant": [
+     "MED-1389"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": 10,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 8965",
+    "relevant": [
+     "15319"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 4
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 2553",
+    "relevant": [
+     "352838",
+     "370542",
+     "504317"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 8283",
+    "relevant": [
+     "574417"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 5
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 8843",
+    "relevant": [
+     "202019"
+    ],
+    "bm25": 2,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 843",
+    "relevant": [
+     "568165",
+     "591529"
+    ],
+    "bm25": 1,
+    "minilm": 1,
+    "bge": 1,
+    "hybrid": 1,
+    "hybrid_tuned": 1,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 1099-R",
+    "relevant": [
+     "165759",
+     "482768"
+    ],
+    "bm25": null,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 3520",
+    "relevant": [
+     "132693",
+     "309555"
+    ],
+    "bm25": 4,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 6
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 1099-INT",
+    "relevant": [
+     "103377",
+     "475410"
+    ],
+    "bm25": 2,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 4,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 1098",
+    "relevant": [
+     "73918"
+    ],
+    "bm25": 8,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 8829",
+    "relevant": [
+     "75920",
+     "418480"
+    ],
+    "bm25": 1,
+    "minilm": 2,
+    "bge": 1,
+    "hybrid": 1,
+    "hybrid_tuned": 1,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 3903",
+    "relevant": [
+     "62869",
+     "131451"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 2,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 6059-B",
+    "relevant": [
+     "531346"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 8288",
+    "relevant": [
+     "81150"
+    ],
+    "bm25": 1,
+    "minilm": 2,
+    "bge": 1,
+    "hybrid": 1,
+    "hybrid_tuned": 1,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 8917",
+    "relevant": [
+     "547087"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 4137",
+    "relevant": [
+     "67904",
+     "356237"
+    ],
+    "bm25": 1,
+    "minilm": 9,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 4852",
+    "relevant": [
+     "152595"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 9,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 3799",
+    "relevant": [
+     "371094"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 211",
+    "relevant": [
+     "216274"
+    ],
+    "bm25": 8,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 8822",
+    "relevant": [
+     "461527"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "tax form",
+    "dataset": "fiqa",
+    "query": "Form 8822-B",
+    "relevant": [
+     "461527"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": null,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "scifact",
+    "query": "SWOG0221",
+    "relevant": [
+     "20886584"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "US4433646",
+    "relevant": [
+     "2035"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "nfcorpus",
+    "query": "ACTRN012606000286549",
+    "relevant": [
+     "MED-2458"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "scifact",
+    "query": "L3MBTL2",
+    "relevant": [
+     "3829232"
+    ],
+    "bm25": 2,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 2,
+    "hybrid_tuned": 2,
+    "hybrid_rerank": 2
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "scifact",
+    "query": "C000000412",
+    "relevant": [
+     "3944632"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "SB10001424052970203889904577200953014575964",
+    "relevant": [
+     "398470"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "US8008603",
+    "relevant": [
+     "2035"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 3
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "nfcorpus",
+    "query": "DK046200",
+    "relevant": [
+     "MED-1773"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "US7196891",
+    "relevant": [
+     "2035"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "scifact",
+    "query": "ACTRN12605000136606",
+    "relevant": [
+     "1642727"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": null
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "scifact",
+    "query": "CRT0066101",
+    "relevant": [
+     "23974474"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "LNS11300000",
+    "relevant": [
+     "318712"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "T4144",
+    "relevant": [
+     "30343"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "scifact",
+    "query": "S729C",
+    "relevant": [
+     "18346333"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 4
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "J3O25TUZ",
+    "relevant": [
+     "59194"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "T2033",
+    "relevant": [
+     "255367"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "SB10000872396390444799904578048673157864186",
+    "relevant": [
+     "239244"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "DPCCRG3A086NBEA",
+    "relevant": [
+     "463374"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "fiqa",
+    "query": "B00HU81B80",
+    "relevant": [
+     "200477"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   },
+   {
+    "kind": "product or patent code",
+    "dataset": "scifact",
+    "query": "A23187",
+    "relevant": [
+     "23100962",
+     "30041340"
+    ],
+    "bm25": 1,
+    "minilm": null,
+    "bge": null,
+    "hybrid": 1,
+    "hybrid_tuned": null,
+    "hybrid_rerank": 1
+   }
+  ]
+ }
+}

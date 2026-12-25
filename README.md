@@ -1,7 +1,5 @@
 # Hybrid-Retrieval-Lab-RAG
 
-*Work in progress: the measurement is running, the tables below are still empty.*
-
 A search pipeline can grow in steps: keyword search, embeddings, both fused, a re-ranker on top. This project
 measures what each step gains on three public benchmarks and what it costs in latency, memory and money, and it
 calls a difference a win only if it is larger than the noise.
@@ -22,12 +20,26 @@ flowchart LR
 ## Results
 
 <!-- findings -->
+- **Adding embeddings to BM25 is the step that pays.** The fused list beats BM25 on all three sets: +0.046 on SciFact, +0.044 on NFCorpus, +0.122 on FiQA. Embeddings alone do so beyond noise only on FiQA.
+- **Plain fusion can also hurt.** On FiQA BM25 is far weaker than the embeddings (0.238 against 0.394), and mixing it in at equal weight costs 0.033 compared with the embeddings alone. A weight tuned on other questions wins 0.045 back. On the other two sets tuning changed nothing beyond noise.
+- **The re-ranker did not earn its time.** On FiQA it takes 860 ms per question, fusion takes 6 ms, and there is no proven gain on any set (-0.034 on SciFact, -0.008 on NFCorpus, +0.009 on FiQA). It does work: on top of BM25 alone it lifts FiQA from 0.238 to 0.351, in line with the published result (see Checks). It repairs a weak list, and the fused list is not weak.
+- **The embedding model matters.** bge beats MiniLM on all three sets: +0.060 on SciFact, +0.028 on NFCorpus, +0.037 on FiQA. It is 11 MB larger.
+- **Embeddings do not find codes.** Given a bare identifier such as `NCT00990587`, bge has a right document in its top 10 for 3 of 60, BM25 for 59.
 <!-- /findings -->
 
 nDCG@10 scores the first ten results of a question between 0 and 1. It is higher the more of the relevant documents
 are there and the closer they are to the top.
 
 <!-- quality -->
+| nDCG@10 (95% interval) | SciFact | NFCorpus | FiQA |
+|---|---|---|---|
+| Random order (control) | 0.001 (0.000-0.002) | 0.011 (0.006-0.016) | 0.000 (0.000-0.000) |
+| BM25 | 0.676 (0.631-0.720) | 0.318 (0.284-0.353) | 0.238 (0.215-0.263) |
+| Embeddings, all-MiniLM-L6-v2 | 0.649 (0.603-0.694) | 0.315 (0.281-0.349) | 0.357 (0.330-0.384) |
+| Embeddings, bge-small-en-v1.5 | 0.709 (0.665-0.752) | 0.343 (0.308-0.378) | 0.394 (0.366-0.423) |
+| BM25 + bge, fused | 0.723 (0.680-0.764) | 0.362 (0.326-0.398) | 0.361 (0.335-0.388) |
+| BM25 + bge, tuned weight | 0.725 (0.681-0.766) | 0.359 (0.324-0.395) | 0.406 (0.378-0.435) |
+| BM25 + bge, fused, re-ranked | 0.689 (0.644-0.732) | 0.353 (0.319-0.389) | 0.370 (0.343-0.398) |
 <!-- /quality -->
 
 ![Difference in nDCG@10 for each pair of methods, with 95% intervals](docs/differences.svg)
@@ -38,6 +50,13 @@ be noise.*
 ### Which one to use
 
 <!-- guide -->
+| Your case | Start with | Why (from the tables below) |
+|---|---|---|
+| You have no search yet | BM25 | No model and 0.3 ms per question over 57,638 documents. It is also the baseline that every later step has to beat. Its gap: 15 of the 323 NFCorpus questions share no word with any document and get nothing |
+| Users and documents share a vocabulary (SciFact, NFCorpus) | BM25 + embeddings, plain fusion | Embeddings alone are not proven better than BM25 there, the fused list is. No labelled questions needed |
+| Users ask in their own words (FiQA: forum questions) | Embeddings, or fusion with a tuned weight | Embeddings gain 0.156 over BM25, and plain fusion gives 0.033 of it away |
+| People paste order numbers, form names, part codes | Send bare codes to BM25 alone | Found in the top 10: BM25 59/60, plain fusion 47/60, tuned fusion 7/60, embeddings 3/60 |
+| You consider a re-ranker | Measure it on your own questions first | At least 136 times the latency of fusion for no proven gain here. It helps when the first list is weak |
 <!-- /guide -->
 
 ### What it costs
@@ -45,9 +64,27 @@ be noise.*
 ![nDCG@10 against median latency for each method](docs/gain-vs-latency.svg)
 
 <!-- cost -->
+| Dataset | Method | p50 ms | p95 ms | Index MB | Model MB | Peak process MB | 1,000 questions |
+|---|---|---|---|---|---|---|---|
+| SciFact | BM25 | 0.1 | 0.2 | 4.2 | 0 | 140 | $0.00000 |
+| SciFact | Embeddings, all-MiniLM-L6-v2 | 2.1 | 2.9 | 8.0 | 23 | 299 | $0.00006 |
+| SciFact | Embeddings, bge-small-en-v1.5 | 3.6 | 4.9 | 8.0 | 34 | 421 | $0.00011 |
+| SciFact | BM25 + bge, fused | 4.0 | 5.4 | 12.2 | 34 | 198 | $0.00013 |
+| SciFact | BM25 + bge, fused, re-ranked | 1094.1 | 1410.5 | 12.2 | 57 | 397 | $0.02855 |
+| NFCorpus | BM25 | 0.1 | 0.2 | 3.2 | 0 | 132 | $0.00000 |
+| NFCorpus | Embeddings, all-MiniLM-L6-v2 | 1.3 | 1.7 | 5.6 | 23 | 273 | $0.00004 |
+| NFCorpus | Embeddings, bge-small-en-v1.5 | 2.5 | 3.1 | 5.6 | 34 | 373 | $0.00008 |
+| NFCorpus | BM25 + bge, fused | 2.8 | 3.4 | 8.8 | 34 | 186 | $0.00009 |
+| NFCorpus | BM25 + bge, fused, re-ranked | 1129.0 | 1321.7 | 8.8 | 57 | 368 | $0.02863 |
+| FiQA | BM25 | 0.3 | 2.3 | 29.5 | 0 | 361 | $0.00001 |
+| FiQA | Embeddings, all-MiniLM-L6-v2 | 3.3 | 3.8 | 88.5 | 23 | 460 | $0.00010 |
+| FiQA | Embeddings, bge-small-en-v1.5 | 7.2 | 8.4 | 88.5 | 34 | 564 | $0.00022 |
+| FiQA | BM25 + bge, fused | 6.3 | 8.4 | 118.0 | 34 | 584 | $0.00020 |
+| FiQA | BM25 + bge, fused, re-ranked | 860.4 | 1026.5 | 118.0 | 57 | 585 | $0.02311 |
 <!-- /cost -->
 
 <!-- machine -->
+**Where the numbers come from.** `measure.yml` made them on virtual machines of GitHub Actions (Linux x86_64, 4 cores, no GPU): the [scores](https://github.com/ozeripek84/Hybrid-Retrieval-Lab-RAG/actions/runs/51676880650) in one run, the [times and costs](https://github.com/ozeripek84/Hybrid-Retrieval-Lab-RAG/actions/runs/51687502869) in another. For the times, each method got one question at a time. ONNX Runtime and NumPy may use 2 threads each, so the CPU time of a method can be about three times its latency. Compare the methods with each other: another machine gives other milliseconds. A millisecond more or less is noise: on FiQA the fused search looks faster than the embeddings that are a part of it. The price is the CPU time multiplied by $0.03625 per core-hour (AWS c7g.large, on demand). It assumes that a rented core is as fast as a core of that machine, and it leaves out idle hours, which cost more than the questions in a small service.
 <!-- /machine -->
 
 ### Exact names and codes
@@ -56,9 +93,27 @@ be noise.*
 as right if it contains the identifier, so this test favours BM25 by design. It measures how much the others lose.
 
 <!-- identifiers -->
+| Found in the top 10 | Trial number | Tax form | Product or patent code | All | All, at rank 1 |
+|---|---|---|---|---|---|
+| BM25 | 20/20 | 19/20 | 20/20 | 59/60 | 53/60 |
+| Embeddings, all-MiniLM-L6-v2 | 0/20 | 4/20 | 0/20 | 4/60 | 1/60 |
+| Embeddings, bge-small-en-v1.5 | 0/20 | 3/20 | 0/20 | 3/60 | 3/60 |
+| BM25 + bge, fused | 20/20 | 7/20 | 20/20 | 47/60 | 43/60 |
+| BM25 + bge, tuned weight | 3/20 | 3/20 | 1/20 | 7/60 | 3/60 |
+| BM25 + bge, fused, re-ranked | 13/20 | 14/20 | 17/20 | 44/60 | 35/60 |
 <!-- /identifiers -->
 
 <!-- named -->
+| nDCG@10, three datasets together | Rare code in the question (180) | All other questions (1091) |
+|---|---|---|
+| BM25 | 0.584 | 0.325 |
+| Embeddings, all-MiniLM-L6-v2 | 0.595 | 0.385 |
+| Embeddings, bge-small-en-v1.5 | 0.644 | 0.424 |
+| BM25 + bge, fused | 0.647 | 0.413 |
+| BM25 + bge, tuned weight | 0.663 | 0.437 |
+| BM25 + bge, fused, re-ranked | 0.632 | 0.410 |
+
+The weakness is limited to bare codes. In real questions that contain a rare code or acronym, the words around it are enough: bge still leads BM25 there by 0.059 (95% interval 0.015 to 0.104). I had expected the opposite.
 <!-- /named -->
 
 ### Fusion weight
@@ -66,16 +121,32 @@ as right if it contains the identifier, so this test favours BM25 by design. It 
 ![nDCG@10 on the tuning questions for each fusion weight](docs/fusion-weight.svg)
 
 <!-- tuning -->
+The best weights were 0.8, 0.8 and 0.9 for the embeddings. That has a side effect: above 0.72, a document that only BM25 found can never enter the first 100, whatever its rank. So the tuned fusion only re-orders the embedding list. Its recall@100 is that of the embeddings, and it finds 7 of 60 bare codes where plain fusion finds 47. Compared with the embeddings alone its nDCG@10 differs by +0.016 (+0.001 to +0.031), +0.016 (+0.006 to +0.027), +0.012 (+0.004 to +0.020). That last comparison was added after the results were seen, so read it as a hint, not a test.
 <!-- /tuning -->
 
 ### Re-ranking depth
 
 <!-- depth -->
+| nDCG@10 | SciFact | NFCorpus | FiQA |
+|---|---|---|---|
+| Fused list, not re-ranked | 0.723 | 0.362 | 0.361 |
+| First 10 re-ranked | 0.705 | 0.362 | 0.368 |
+| First 20 re-ranked | 0.690 | 0.358 | 0.374 |
+| First 50 re-ranked | 0.689 | 0.353 | 0.370 |
 <!-- /depth -->
 
 ### Other metrics
 
 <!-- other -->
+| Method | Recall@100 SciFact | Recall@100 NFCorpus | Recall@100 FiQA | MRR@10 SciFact | MRR@10 NFCorpus | MRR@10 FiQA | Questions without any result |
+|---|---|---|---|---|---|---|---|
+| Random order (control) | 0.017 | 0.030 | 0.003 | 0.002 | 0.028 | 0.000 | 0 / 0 / 0 |
+| BM25 | 0.913 | 0.246 | 0.538 | 0.641 | 0.522 | 0.299 | 0 / 15 / 0 |
+| Embeddings, all-MiniLM-L6-v2 | 0.923 | 0.309 | 0.709 | 0.610 | 0.508 | 0.431 | 0 / 0 / 0 |
+| Embeddings, bge-small-en-v1.5 | 0.940 | 0.311 | 0.691 | 0.675 | 0.530 | 0.479 | 0 / 0 / 0 |
+| BM25 + bge, fused | 0.967 | 0.317 | 0.682 | 0.686 | 0.574 | 0.432 | 0 / 0 / 0 |
+| BM25 + bge, tuned weight | 0.940 | 0.311 | 0.691 | 0.692 | 0.560 | 0.488 | 0 / 0 / 0 |
+| BM25 + bge, fused, re-ranked | 0.967 | 0.317 | 0.682 | 0.656 | 0.577 | 0.441 | 0 / 0 / 0 |
 <!-- /other -->
 
 ### Checks
@@ -83,6 +154,20 @@ as right if it contains the identifier, so this test favours BM25 by design. It 
 **Against published scores.** A gap above 0.02 would mean a mistake in the set-up.
 
 <!-- reference -->
+| Method | Dataset | nDCG@10 | published | gap | Recall@100 | published | gap |
+|---|---|---|---|---|---|---|---|
+| BM25 | SciFact | 0.676 | 0.679 | -0.003 | 0.913 | 0.925 | -0.012 |
+| BM25 | NFCorpus | 0.318 | 0.322 | -0.004 | 0.246 | 0.246 | +0.000 |
+| BM25 | FiQA | 0.238 | 0.236 | +0.003 | 0.538 | 0.539 | -0.001 |
+| Embeddings, all-MiniLM-L6-v2 | SciFact | 0.649 | 0.645 | +0.004 | 0.923 | 0.925 | -0.002 |
+| Embeddings, all-MiniLM-L6-v2 | NFCorpus | 0.315 | 0.316 | -0.001 | 0.309 | 0.312 | -0.003 |
+| Embeddings, all-MiniLM-L6-v2 | FiQA | 0.357 | 0.369 | -0.012 | 0.709 | 0.706 | +0.003 |
+| Embeddings, bge-small-en-v1.5 | SciFact | 0.709 | 0.713 | -0.004 | 0.940 | 0.942 | -0.002 |
+| Embeddings, bge-small-en-v1.5 | NFCorpus | 0.343 | 0.343 | +0.000 | 0.311 | 0.311 | +0.000 |
+| Embeddings, bge-small-en-v1.5 | FiQA | 0.394 | 0.403 | -0.009 | 0.691 | 0.696 | -0.005 |
+| BM25, first 100 re-ranked | SciFact | 0.683 | 0.688 | -0.005 |  |  |  |
+| BM25, first 100 re-ranked | NFCorpus | 0.352 | 0.350 | +0.002 |  |  |  |
+| BM25, first 100 re-ranked | FiQA | 0.351 | 0.347 | +0.004 |  |  |  |
 <!-- /reference -->
 
 *Published by [Pyserini](https://github.com/castorini/pyserini/blob/master/docs/2cr/beir.html) (BM25),
@@ -95,6 +180,12 @@ quantised to 8 bits.*
 the answers of another question.
 
 <!-- controls -->
+| nDCG@10, right → swapped judgements | SciFact | NFCorpus | FiQA |
+|---|---|---|---|
+| Random order (control) | 0.001 → 0.000 | 0.011 → 0.010 | 0.000 → 0.000 |
+| BM25 | 0.676 → 0.000 | 0.318 → 0.009 | 0.238 → 0.000 |
+| Embeddings, bge-small-en-v1.5 | 0.709 → 0.000 | 0.343 → 0.014 | 0.394 → 0.000 |
+| BM25 + bge, fused, re-ranked | 0.689 → 0.000 | 0.353 → 0.014 | 0.370 → 0.000 |
 <!-- /controls -->
 
 ## Run it
@@ -104,11 +195,12 @@ You need [uv](https://docs.astral.sh/uv/). No key, no GPU, no cost. The datasets
 ```bash
 uv sync
 uv run lab smoke     # under a minute: BM25 against the published scores
-uv run lab all       # every number, table and chart in this file, several hours on a laptop
+uv run lab all       # every number, table and chart in this file, takes hours on a laptop
 ```
 
 An interrupted run continues where it stopped. `uv run lab check` fails if a number in this file does not match
-`evals/results`.
+`evals/results`. The workflow `measure.yml` runs the same commands on GitHub's machines, which is how the numbers
+here were made.
 
 ## Bring your own model
 
@@ -152,7 +244,7 @@ BEIR authors and verifies the published checksums.
   good at: bare codes.
 - **Reproducing a vector bit by bit.** With these 8-bit models the same text gets a slightly different vector
   depending on which texts share its batch. The number of threads makes no difference. The code therefore fixes the
-  order of the batches.
+  order of the batches. Another type of processor still moves the scores in the third decimal.
 
 ## Limits
 
@@ -166,6 +258,11 @@ BEIR authors and verifies the published checksums.
 ## Sources and licences
 
 <!-- sources -->
+| Set | Documents | Test questions | Tuning questions | Licence |
+|---|---|---|---|---|
+| [SciFact](https://github.com/allenai/scifact) | 5,183 | 300 | 809 | CC BY-NC 2.0 (as listed by the BEIR paper) |
+| [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/) | 3,633 | 323 | 324 | not reported |
+| [FiQA-2018](https://sites.google.com/view/fiqa/) | 57,638 | 648 | 500 | not reported |
 <!-- /sources -->
 
 The sets come from the [BEIR benchmark](https://github.com/beir-cellar/beir) in full, not sampled. Models, all as 8-bit

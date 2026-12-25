@@ -14,6 +14,8 @@ from .quality import RESULTS
 README = ROOT / "README.md"
 DOCS = ROOT / "docs"
 DATASETS = {"scifact": "SciFact", "nfcorpus": "NFCorpus", "fiqa": "FiQA"}
+RUNS = "https://github.com/ozeripek84/Hybrid-Retrieval-Lab-RAG/actions/runs"
+SCORES, COSTS = f"{RUNS}/51676880650", f"{RUNS}/51687502869"
 NAMES = {
     "random": "Random order (control)",
     "bm25": "BM25",
@@ -82,13 +84,14 @@ def gain_against_latency(quality: dict, cost: dict) -> None:
         for method, measured in cost["datasets"][name].items():
             x, y = measured["p50_ms"], result["methods"][method]["ndcg_at_10"]
             axis.scatter(x, y, s=70, color=BLUE, edgecolor="white", linewidth=2, zorder=3)
-            right = method != "hybrid_rerank"
+            beside = method in ("bge", "hybrid")
+            offset = (8, -4) if beside else (0, -16) if method == "minilm" else (0, 8)
             axis.annotate(
                 SHORT[method],
                 (x, y),
-                xytext=(8 if right else -8, -4 if method != "hybrid" else 5),
+                xytext=offset,
                 textcoords="offset points",
-                ha="left" if right else "right",
+                ha="left" if beside else "center",
             )
         axis.set_xscale("log")
         axis.margins(x=0.25, y=0.2)
@@ -211,6 +214,10 @@ def cost_table(cost: dict) -> str:
     return table(head, rows)
 
 
+def signed(x: float) -> str:
+    return f"{x:+.3f}".replace("-0.000", "+0.000")
+
+
 def pair(quality: dict, name: str, a: str, b: str) -> dict:
     return next(c for c in quality["datasets"][name]["comparisons"] if (c["a"], c["b"]) == (a, b))
 
@@ -231,6 +238,7 @@ def findings(quality: dict, cost: dict) -> str:
     fiqa = data["fiqa"]
     codes = quality["identifier_slice"]["all"]["found_in_top_10"]
     slow, fast = (cost["datasets"]["fiqa"][m]["p50_ms"] for m in ("hybrid_rerank", "hybrid"))
+    size = {m: cost["datasets"]["fiqa"][m]["model_mb"] for m in ("bge", "minilm")}
     claim(
         all(pair(quality, n, "hybrid", "bm25")["proven"] for n in DATASETS),
         [n for n in DATASETS if pair(quality, n, "bge", "bm25")["proven"]] == ["fiqa"],
@@ -253,8 +261,8 @@ def findings(quality: dict, cost: dict) -> str:
             f"It does work: on top of BM25 alone it lifts FiQA from {fiqa['methods']['bm25']['ndcg_at_10']:.3f} to "
             f"{fiqa['bm25_reranked_100']:.3f}, in line with the published result (see Checks). It repairs a weak "
             "list, and the fused list is not weak.",
-            "- **A better embedding model gained as much as a longer pipeline.** bge beats MiniLM on all three "
-            f"sets: {gains(quality, 'bge', 'minilm')}.",
+            "- **The embedding model matters.** bge beats MiniLM on all three sets: "
+            f"{gains(quality, 'bge', 'minilm')}. It is {size['bge'] - size['minilm']:.0f} MB larger.",
             f"- **Embeddings do not find codes.** Given a bare identifier such as `NCT00990587`, bge has a right "
             f"document in its top 10 for {codes['bge']} of {quality['identifier_slice']['all']['queries']}, BM25 "
             f"for {codes['bm25']}.",
@@ -267,6 +275,7 @@ def guide(quality: dict, cost: dict) -> str:
     found, total = codes["found_in_top_10"], codes["queries"]
     timing = cost["datasets"]["fiqa"]
     nfcorpus = quality["datasets"]["nfcorpus"]
+    slower = min(m["hybrid_rerank"]["p50_ms"] / m["hybrid"]["p50_ms"] for m in cost["datasets"].values())
     rows = [
         [
             "You have no search yet",
@@ -295,8 +304,8 @@ def guide(quality: dict, cost: dict) -> str:
         [
             "You consider a re-ranker",
             "Measure it on your own questions first",
-            f"{timing['hybrid_rerank']['p50_ms'] / timing['hybrid']['p50_ms']:.0f} times the latency of fusion for "
-            "no proven gain here. It helps when the first list is weak",
+            f"At least {slower:.0f} times the latency of fusion for no proven gain here. It helps when the first "
+            "list is weak",
         ],
     ]
     return table(["Your case", "Start with", "Why (from the tables below)"], rows)
@@ -346,23 +355,25 @@ def reference_table(quality: dict) -> str:
         for name in quality["datasets"]:
             m = quality["datasets"][name]["methods"][method]
             ndcg, recall = values[name]
+            claim(abs(m["ndcg_at_10"] - ndcg) <= 0.02, abs(m["recall_at_100"] - recall) <= 0.02)
             rows.append(
                 [
                     NAMES[method],
                     DATASETS[name],
                     f"{m['ndcg_at_10']:.3f}",
                     f"{ndcg:.3f}",
-                    f"{m['ndcg_at_10'] - ndcg:+.3f}",
+                    signed(m["ndcg_at_10"] - ndcg),
                     f"{m['recall_at_100']:.3f}",
                     f"{recall:.3f}",
-                    f"{m['recall_at_100'] - recall:+.3f}",
+                    signed(m["recall_at_100"] - recall),
                 ]
             )
     for name, published in quality["published_rerank"].items():
         ours = quality["datasets"][name]["bm25_reranked_100"]
-        gap = f"{ours - published:+.3f}"
+        claim(abs(ours - published) <= 0.02)
         rows.append(
-            ["BM25, first 100 re-ranked", DATASETS[name], f"{ours:.3f}", f"{published:.3f}", gap, "", "", ""]
+            ["BM25, first 100 re-ranked", DATASETS[name], f"{ours:.3f}", f"{published:.3f}"]
+            + [signed(ours - published), "", "", ""]
         )
     head = ["Method", "Dataset", "nDCG@10", "published", "gap", "Recall@100", "published", "gap"]
     return table(head, rows)
@@ -438,12 +449,22 @@ def sources(quality: dict) -> str:
 
 def machine(cost: dict) -> str:
     loads = [m["load_average"] for methods in cost["datasets"].values() for m in methods.values()]
+    fiqa = cost["datasets"]["fiqa"]
+    claim(
+        cost["machine"] == "Linux x86_64, 4 cores",
+        max(loads) < 5,
+        -1 < fiqa["hybrid"]["p50_ms"] - fiqa["bge"]["p50_ms"] < 0,
+    )
     return (
-        f"Measured with {cost['threads']} threads at low priority on an 8 GB M1 laptop with other programs running "
-        f"(load average {min(loads):.1f} to {max(loads):.1f}), one question at a time. Compare the methods with each "
-        "other, not with a server. The price is the CPU time multiplied by "
-        f"${cost['usd_per_cpu_hour']:.5f} per core-hour (AWS c7g.large, on demand). It assumes that a server core is as "
-        "fast as a laptop core, and it leaves out idle hours, which cost more than the questions in a small service."
+        "**Where the numbers come from.** `measure.yml` made them on virtual machines of GitHub Actions "
+        f"({cost['machine']}, no GPU): the [scores]({SCORES}) in one run, the [times and costs]({COSTS}) in another. "
+        f"For the times, each method got one question at a time. ONNX Runtime and NumPy may use {cost['threads']} threads each, so the CPU "
+        "time of a method can be about three times its latency. Compare the methods with each other: another machine "
+        "gives other milliseconds. A millisecond more or less is noise: on FiQA the fused search looks faster than the "
+        "embeddings that are a part of it. The price is the CPU time multiplied by "
+        f"${cost['usd_per_cpu_hour']:.5f} per core-hour (AWS c7g.large, on demand). It assumes that a rented core is "
+        "as fast as a core of that machine, and it leaves out idle hours, which cost more than the questions in a "
+        "small service."
     )
 
 
