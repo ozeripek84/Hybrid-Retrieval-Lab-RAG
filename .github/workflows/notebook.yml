@@ -33,10 +33,15 @@ jobs:
         run: >
           uv run --group notebook jupyter nbconvert --to notebook --execute
           --ExecutePreprocessor.record_timing=False --output-dir out walkthrough.ipynb
+      - name: Drop the notice that onnxruntime prints about the hardware of some machines
+        run: |
+          jq --indent 1 'del(.cells[].outputs[]? | select(.name == "stderr" and (.text | tostring | contains("device_discovery"))))' \
+            out/walkthrough.ipynb > clean.ipynb
+          mv clean.ipynb out/walkthrough.ipynb
       - name: Small, and without a path or an address of the machine
         run: |
           test "$(stat -c %s out/walkthrough.ipynb)" -lt 1500000
-          if grep -nE '/home/|/Users/|[a-z0-9]@[a-z]' out/walkthrough.ipynb; then exit 1; fi
+          if grep -nE '/home/|/Users/|/sys/|[a-z0-9]@[a-z]' out/walkthrough.ipynb; then exit 1; fi
       - uses: actions/upload-artifact@v7
         with:
           name: walkthrough
