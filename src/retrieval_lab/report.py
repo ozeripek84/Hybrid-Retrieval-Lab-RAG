@@ -427,9 +427,9 @@ def named_table(quality: dict) -> str:
 
 def sources(quality: dict) -> str:
     licences = {
-        "scifact": "[SciFact](https://github.com/allenai/scifact)|CC BY-NC 2.0 (as listed by the BEIR paper)",
-        "nfcorpus": "[NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/)|not reported",
-        "fiqa": "[FiQA-2018](https://sites.google.com/view/fiqa/)|not reported",
+        "scifact": "[SciFact](https://github.com/allenai/scifact)|[The source itself says](https://github.com/allenai/scifact/blob/master/LICENSE.md): claims and evidence annotations CC BY 4.0, abstracts ODC-By 1.0. The BEIR paper lists CC BY-NC 2.0",
+        "nfcorpus": "[NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/)|[Free for academic purposes](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/); other uses under the [terms of NutritionFacts.org](https://nutritionfacts.org/terms-of-service/)",
+        "fiqa": "[FiQA-2018](https://sites.google.com/view/fiqa/)|[Available only for non-commercial use](https://sites.google.com/view/fiqa/)",
     }
     rows = []
     for name, entry in licences.items():

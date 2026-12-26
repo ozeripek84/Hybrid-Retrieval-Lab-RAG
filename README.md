@@ -232,8 +232,10 @@ approximate index would add its own error to the comparison.
 
 **Each method is timed in its own process,** so the memory of one does not count for another.
 
-**The repository holds no dataset text.** Two of the three sets state no licence. The code downloads them from the
-BEIR authors and verifies the published checksums.
+**The repository holds none of the documents or questions.** The result files keep only their ids and single codes such as
+`NCT00990587`. The code downloads the sets from the BEIR authors and verifies the published checksums. Together the three
+are not for commercial use, and whoever runs the code again follows the terms of each source
+(see [Sources and licences](#sources-and-licences)).
 
 ## What did not work
 
@@ -260,9 +262,9 @@ BEIR authors and verifies the published checksums.
 <!-- sources -->
 | Set | Documents | Test questions | Tuning questions | Licence |
 |---|---|---|---|---|
-| [SciFact](https://github.com/allenai/scifact) | 5,183 | 300 | 809 | CC BY-NC 2.0 (as listed by the BEIR paper) |
-| [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/) | 3,633 | 323 | 324 | not reported |
-| [FiQA-2018](https://sites.google.com/view/fiqa/) | 57,638 | 648 | 500 | not reported |
+| [SciFact](https://github.com/allenai/scifact) | 5,183 | 300 | 809 | [The source itself says](https://github.com/allenai/scifact/blob/master/LICENSE.md): claims and evidence annotations CC BY 4.0, abstracts ODC-By 1.0. The BEIR paper lists CC BY-NC 2.0 |
+| [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/) | 3,633 | 323 | 324 | [Free for academic purposes](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/); other uses under the [terms of NutritionFacts.org](https://nutritionfacts.org/terms-of-service/) |
+| [FiQA-2018](https://sites.google.com/view/fiqa/) | 57,638 | 648 | 500 | [Available only for non-commercial use](https://sites.google.com/view/fiqa/) |
 <!-- /sources -->
 
 The sets come from the [BEIR benchmark](https://github.com/beir-cellar/beir) in full, not sampled. Models, all as 8-bit
