@@ -18,6 +18,10 @@ lab = "retrieval_lab.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=9", "ruff>=0.17"]
+notebook = [
+    "jupyterlab>=4.7.0",
+    "pandas>=2.3",
+]
 
 [build-system]
 requires = ["hatchling"]

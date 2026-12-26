@@ -4,6 +4,16 @@ A search pipeline can grow in steps: keyword search, embeddings, both fused, a r
 measures what each step gains on three public benchmarks and what it costs in latency, memory and money, and it
 calls a difference a win only if it is larger than the noise.
 
+## Purpose
+
+Before a language model can answer from documents, a search has to find the right ones. This project is for whoever has to
+decide which steps such a search needs: it adds them one at a time, on the same questions, and says where the extra time
+and memory stop paying off.
+
+**Step by step:** [walkthrough.ipynb](walkthrough.ipynb) is a lesson. It builds the word search, the embeddings, the fusion
+and the re-ranker in the open, works the scores out by hand, and tests which differences are more than luck. GitHub shows
+it with all its outputs; `uv run --group notebook jupyter lab walkthrough.ipynb` opens it on your machine.
+
 ```mermaid
 flowchart LR
   Q[Question] --> B[BM25]
