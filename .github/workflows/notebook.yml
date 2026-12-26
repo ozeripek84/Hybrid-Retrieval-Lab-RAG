@@ -17,6 +17,7 @@ concurrency:
 
 env:
   HF_HUB_DISABLE_PROGRESS_BARS: "1"
+  HF_HUB_VERBOSITY: error
   PYTHONWARNINGS: "ignore:IProgress not found,ignore:Cannot enable progress bars"
 
 jobs:
@@ -27,6 +28,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked --group notebook
+      - run: lscpu | grep "Model name" # documents with equal scores may change places on another processor
       - name: Run every cell
         run: >
           uv run --group notebook jupyter nbconvert --to notebook --execute
